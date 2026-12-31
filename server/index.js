@@ -99,11 +99,19 @@ function genUid() {
   throw new Error('could not generate uid');
 }
 
+function suspendMessage(user) {
+  const why = user && user.suspend_reason ? ' কারণ: ' + user.suspend_reason : '';
+  return 'আপনার অ্যাকাউন্ট সাসপেন্ড করা হয়েছে। সাপোর্টে যোগাযোগ করুন।' + why;
+}
+
 function requireUser(req, res, next) {
   const sess = sessionFromRequest(req);
   if (!sess || !sess.userId || sess.isAdmin) return res.status(401).json({ error: 'আগে লগইন করুন।' });
   const user = get('SELECT * FROM users WHERE id = ?', [sess.userId]);
   if (!user) return res.status(401).json({ error: 'সেশন শেষ হয়েছে, আবার লগইন করুন।' });
+  if (Number(user.suspended) === 1) {
+    return res.status(403).json({ error: suspendMessage(user), suspended: true });
+  }
   req.user = user;
   req.session = sess;
   next();
@@ -170,6 +178,7 @@ app.post('/api/auth/login', (req, res) => {
     ? get('SELECT * FROM users WHERE mobile = ?', [identifier])
     : get('SELECT * FROM users WHERE username = ?', [identifier]);
   if (!user || !verifyPassword(password, user.password_hash)) fail(401, 'মোবাইল নম্বর/ইউজারনেম অথবা পাসওয়ার্ড সঠিক নয়।');
+  if (Number(user.suspended) === 1) fail(403, suspendMessage(user));
 
   resetThrottle(req.ip, identifier.toLowerCase());
   run('UPDATE users SET last_login = ? WHERE id = ?', [nowISO(), user.id]);

@@ -27,7 +27,10 @@ CREATE TABLE IF NOT EXISTS users (
   bal_referral REAL DEFAULT 0,
   pending_fixed_until TEXT,
   created_at TEXT,
-  last_login TEXT
+  last_login TEXT,
+  suspended INTEGER DEFAULT 0,
+  suspended_at TEXT,
+  suspend_reason TEXT
 );
 CREATE TABLE IF NOT EXISTS sessions (
   token TEXT PRIMARY KEY,
@@ -210,10 +213,23 @@ export function initDb() {
     db = existing ? new SQL.Database(existing) : new SQL.Database();
     db.run('PRAGMA foreign_keys = ON;');
     db.run(SCHEMA);
+    migrate();
     seedDefaults();
     persist();
     return db;
   });
+}
+
+function migrate() {
+  const cols = all("PRAGMA table_info(users)").map((c) => c.name);
+  const add = [
+    ['suspended', 'INTEGER DEFAULT 0'],
+    ['suspended_at', 'TEXT'],
+    ['suspend_reason', 'TEXT'],
+  ];
+  for (const [name, type] of add) {
+    if (!cols.includes(name)) db.run(`ALTER TABLE users ADD COLUMN ${name} ${type}`);
+  }
 }
 
 function seedDefaults() {

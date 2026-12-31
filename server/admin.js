@@ -65,7 +65,7 @@ router.post('/logout', (req, res) => {
 
 router.get('/overview', (req, res) => {
   logic.runMaintenance();
-  const users = get('SELECT COUNT(*) AS c, SUM(is_active) AS active FROM users');
+  const users = get('SELECT COUNT(*) AS c, SUM(is_active) AS active, SUM(CASE WHEN suspended = 1 THEN 1 ELSE 0 END) AS suspended FROM users');
   const balances = get(
     'SELECT ROUND(COALESCE(SUM(bal_main),0),2) AS main, ROUND(COALESCE(SUM(bal_fixed),0),2) AS fixed, ROUND(COALESCE(SUM(bal_salary),0),2) AS salary, ROUND(COALESCE(SUM(bal_referral),0),2) AS referral, ROUND(COALESCE(SUM(bal_main+bal_fixed+bal_salary+bal_referral),0),2) AS total FROM users'
   );
@@ -87,7 +87,11 @@ router.get('/overview', (req, res) => {
     dhakaDay(),
   ]);
   res.json({
-    users: { total: Number(users.c || 0), active: Number(users.active || 0) },
+    users: {
+      total: Number(users.c || 0),
+      active: Number(users.active || 0),
+      suspended: Number(users.suspended || 0),
+    },
     balances,
     payments,
     withdrawals,
@@ -131,6 +135,30 @@ router.post('/users/:id/activate', (req, res) => {
 router.post('/users/:id/deactivate', (req, res) => {
   const id = Number(req.params.id);
   run('UPDATE users SET is_active = 0 WHERE id = ?', [id]);
+  res.json({ ok: true, user: logic.publicUser(get('SELECT * FROM users WHERE id = ?', [id])) });
+});
+
+router.post('/users/:id/suspend', (req, res) => {
+  const id = Number(req.params.id);
+  const user = get('SELECT * FROM users WHERE id = ?', [id]);
+  if (!user) fail(404, 'ইউজার পাওয়া যায়নি।');
+  const reason = clean(req.body.reason, 200);
+  run('UPDATE users SET suspended = 1, suspended_at = ?, suspend_reason = ? WHERE id = ?', [nowISO(), reason, id]);
+  run('DELETE FROM sessions WHERE user_id = ?', [id]);
+  logic.notifyUser(
+    id,
+    'অ্যাকাউন্ট সাসপেন্ড',
+    'আপনার অ্যাকাউন্ট সাসপেন্ড করা হয়েছে।' + (reason ? ' কারণ: ' + reason : '') + ' বিস্তারিত জানতে সাপোর্টে যোগাযোগ করুন।'
+  );
+  res.json({ ok: true, user: logic.publicUser(get('SELECT * FROM users WHERE id = ?', [id])) });
+});
+
+router.post('/users/:id/unsuspend', (req, res) => {
+  const id = Number(req.params.id);
+  const user = get('SELECT * FROM users WHERE id = ?', [id]);
+  if (!user) fail(404, 'ইউজার পাওয়া যায়নি।');
+  run('UPDATE users SET suspended = 0, suspended_at = NULL, suspend_reason = NULL WHERE id = ?', [id]);
+  logic.notifyUser(id, 'অ্যাকাউন্ট পুনরায় চালু', 'আপনার অ্যাকাউন্টের সাসপেনশন তুলে নেওয়া হয়েছে। এখন আবার লগইন করতে পারবেন।');
   res.json({ ok: true, user: logic.publicUser(get('SELECT * FROM users WHERE id = ?', [id])) });
 });
 
