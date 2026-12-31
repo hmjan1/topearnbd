@@ -293,6 +293,12 @@ app.post('/api/payments', requireUser, (req, res) => {
      VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?)`,
     [user.id, purpose, planId, amount, method, sender, trx, nowISO()]
   );
+  logic.notifyUser(
+    user.id,
+    'পেমেন্ট জমা হয়েছে — যাচাই চলছে ⏳',
+    `৳${r2(amount)} (${method.toUpperCase()}, TrxID: ${trx}) জমা হয়েছে। অ্যাডমিন যাচাই করলেই${purpose === 'activation' ? ' অ্যাকাউন্ট অ্যাক্টিভ' : ' প্ল্যান চালু'} হবে।`
+  );
+  persist();
   res.json({ ok: true, payment: get('SELECT * FROM payments WHERE id = ?', [id]) });
 });
 
@@ -342,6 +348,12 @@ app.post('/api/withdrawals', requireUser, (req, res) => {
     `INSERT INTO withdrawals (user_id, amount, method, number, status, created_at) VALUES (?, ?, ?, ?, 'pending', ?)`,
     [user.id, amount, method, number, nowISO()]
   );
+  logic.notifyUser(
+    user.id,
+    'উইথড্র রিকোয়েস্ট জমা হয়েছে ⏳',
+    `৳${amount} (${method.toUpperCase()}, ${number}) উইথড্র রিকোয়েস্ট জমা হয়েছে। অ্যাডমিন প্রসেস করলে জানিয়ে দেওয়া হবে।`
+  );
+  persist();
   res.json({ ok: true, withdrawal: get('SELECT * FROM withdrawals WHERE id = ?', [id]), balances: logic.balancesOf(get('SELECT * FROM users WHERE id = ?', [user.id])) });
 });
 

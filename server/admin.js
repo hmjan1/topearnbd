@@ -181,6 +181,18 @@ router.post('/users/:id/balance', (req, res) => {
 
   run(`UPDATE users SET ${field} = ? WHERE id = ?`, [next, id]);
   logic.addLedger(id, 'adjust', mode === 'sub' ? -amount : amount, `অ্যাডমিন অ্যাডজাস্ট (${field})`);
+  const fieldNames = { bal_main: 'মেইন ব্যালেন্স', bal_fixed: 'ফিক্সড ডিপোজিট', bal_salary: 'স্যালারি', bal_referral: 'রেফারেল' };
+  const label = fieldNames[field] || field;
+  logic.notifyUser(
+    id,
+    mode === 'sub' ? 'ব্যালেন্স অ্যাডজাস্ট (কাটা হয়েছে)' : 'ব্যালেন্স অ্যাডজাস্ট (যোগ হয়েছে)',
+    mode === 'set'
+      ? `আপনার ${label} ৳${next} হিসেবে সেট করা হয়েছে।`
+      : mode === 'sub'
+        ? `আপনার ${label} থেকে ৳${amount} কাটা হয়েছে। এখন আছে ৳${next}।`
+        : `আপনার ${label}-এ ৳${amount} যোগ করা হয়েছে। এখন আছে ৳${next}।`
+  );
+  persist();
   res.json({ ok: true, user: logic.publicUser(get('SELECT * FROM users WHERE id = ?', [id])) });
 });
 

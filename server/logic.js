@@ -50,6 +50,16 @@ export function publicUser(user) {
   };
 }
 
+export function notifyUser(userId, title, body, image = null) {
+  insert('INSERT INTO notifications (user_id, title, body, image, created_at) VALUES (?, ?, ?, ?, ?)', [
+    userId,
+    title,
+    body,
+    image || null,
+    nowISO(),
+  ]);
+}
+
 /* ---------------- tasks ---------------- */
 
 export function activeTasks() {
@@ -92,6 +102,8 @@ export function completeTask(userId, taskId) {
   ]);
   credit(userId, 'bal_main', reward);
   addLedger(userId, 'task', reward, task.title, day);
+  notifyUser(userId, 'টাস্ক সম্পন্ন হয়েছে ✅', `"${task.title}" টাস্ক সম্পন্ন করে ৳${reward} আপনার মেইন ব্যালেন্সে যোগ হয়েছে।`);
+  persist();
   return { reward, day };
 }
 
@@ -167,6 +179,7 @@ export function accruePlans() {
     if (amount > 0) {
       credit(o.user_id, 'bal_main', amount);
       addLedger(o.user_id, 'plan', amount, `${o.name} — ${days} দিনের আয়`, today);
+      notifyUser(o.user_id, 'প্ল্যান আয় যোগ হয়েছে 💰', `${o.name} থেকে ৳${amount} দৈনিক আয় আপনার মেইন ব্যালেন্সে যোগ হয়েছে।`);
       credited += amount;
     }
     const doneDays = alreadyDays + days;
