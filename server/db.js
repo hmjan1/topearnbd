@@ -24,6 +24,7 @@ function pgConfig() {
   if (!DATABASE_URL) return null;
   try {
     const u = new URL(DATABASE_URL);
+    const sslmode = u.searchParams.get('sslmode');
     u.searchParams.delete('sslmode');
     const cfg = {
       connectionString: u.toString(),
@@ -31,7 +32,8 @@ function pgConfig() {
       idleTimeoutMillis: 15000,
       connectionTimeoutMillis: 15000,
     };
-    cfg.ssl = DB_CA_CERT ? { ca: DB_CA_CERT, rejectUnauthorized: true } : { rejectUnauthorized: true };
+    if (sslmode === 'disable') cfg.ssl = false;
+    else cfg.ssl = DB_CA_CERT ? { ca: DB_CA_CERT, rejectUnauthorized: true } : { rejectUnauthorized: true };
     return cfg;
   } catch (err) {
     console.error('invalid DATABASE_URL:', err.message);
