@@ -1,0 +1,20 @@
+{
+  "name": "topearnbd",
+  "version": "2.0.0",
+  "private": true,
+  "type": "module",
+  "description": "TOP EARN BD — Bengali earning / task / referral app",
+  "main": "server/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "check": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "sql.js": "^1.17.0"
+  }
+}
