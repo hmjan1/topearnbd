@@ -180,6 +180,23 @@
     }
   }
 
+  /* ---------------- login success animation ---------------- */
+
+  function playLoginAnim() {
+    const c = S.cfg || {};
+    const el = document.createElement('div');
+    el.className = 'login-anim';
+    el.innerHTML =
+      '<div class="la-glow"></div>' +
+      '<div class="la-logo"><img src="/favicon.svg" alt=""><i class="la-ring"></i></div>' +
+      '<div class="la-name">' + esc(c.site_name || 'TOP EARN BD') + '</div>' +
+      '<div class="la-sub">লগইন সফল হয়েছে</div>' +
+      '<div class="la-check">' + ic('check') + '</div>';
+    document.body.appendChild(el);
+    setTimeout(() => el.classList.add('la-out'), 1350);
+    setTimeout(() => el.remove(), 1800);
+  }
+
   /* ---------------- auth ---------------- */
 
   function showAuth(mode = 'login', notice = '') {
@@ -244,6 +261,7 @@
         const res = await api('/api/auth/register', { method: 'POST', body: { username, mobile, password, ref } });
         S.me = res.user;
         toast('অ্যাকাউন্ট তৈরি হয়েছে! স্বাগতম, ' + res.user.username);
+        playLoginAnim();
         await enterApp();
       });
     } else {
@@ -252,6 +270,7 @@
         const res = await api('/api/auth/login', { method: 'POST', body: { identifier: mobileRaw, password } });
         S.me = res.user;
         toast('লগইন সফল হয়েছে');
+        playLoginAnim();
         await enterApp();
       });
     }
@@ -469,6 +488,8 @@
     const b = w.balances;
     const t = S.cfg.texts || {};
     const history = w.history || [];
+    const payments = w.payments || [];
+    const withdrawals = w.withdrawals || [];
     const board = w.leaderboard || [];
 
     return (
@@ -497,6 +518,31 @@
       '<div class="earn-icon">' + ic('clock') + '</div>' +
       '<div><div class="lbl">আজকের আয়</div><div class="val">' + fmtBDT(w.today_earning) + '</div></div>' +
       '<button class="btn small ghost" style="margin-left:auto" data-act="records" data-kind="ledger">হিস্টোরি</button>' +
+      '</div>' +
+
+      '<div class="section-title">' + ic('coin') + 'Payment & Withdraw Records</div>' +
+      '<div class="rec-chips">' +
+      '<button class="rec-chip" data-act="records" data-kind="payments">' + ic('coin') + '<span>পেমেন্ট</span><b>' + payments.length + '</b></button>' +
+      '<button class="rec-chip" data-act="records" data-kind="withdrawals">' + ic('send') + '<span>উইথড্র</span><b>' + withdrawals.length + '</b></button>' +
+      '<button class="rec-chip" data-act="records" data-kind="ledger">' + ic('calendar') + '<span>আর্নিং</span><b>' + history.length + '</b></button>' +
+      '</div>' +
+      '<div class="card list-card">' +
+      ((payments.length || withdrawals.length)
+        ? payments.map((p) =>
+            '<div class="list-row"><div class="date-icon">' + ic('coin') + '</div>' +
+            '<div class="main"><div class="t">' + (p.purpose === 'activation' ? 'অ্যাক্টিভেশন' : 'প্ল্যান পেমেন্ট') + ' · ' + fmtBDT(p.amount) + '</div>' +
+            '<div class="s">' + esc(String(p.method || '').toUpperCase()) + ' · TrxID: ' + esc(p.trx_id) + ' · ' + fmtDate(p.created_at) + '</div></div>' +
+            '<div>' + statusPill(p.status) + '</div></div>'
+          ).join('') +
+          withdrawals.map((w) =>
+            '<div class="list-row"><div class="date-icon">' + ic('send') + '</div>' +
+            '<div class="main"><div class="t">উইথড্র · ' + fmtBDT(w.amount) + '</div>' +
+            '<div class="s">' + esc(String(w.method || '').toUpperCase()) + ' · ' + esc(w.number) + ' · ' + fmtDate(w.created_at) + '</div></div>' +
+            '<div>' + statusPill(w.status) + '</div></div>'
+          ).join('') +
+          '<div class="rec-more"><button class="btn small ghost" data-act="records" data-kind="payments">সব পেমেন্ট</button>' +
+          '<button class="btn small ghost" data-act="records" data-kind="withdrawals">সব উইথড্র</button></div>'
+        : '<div class="empty">এখনো কোনো পেমেন্ট বা উইথড্র রেকর্ড নেই।</div>') +
       '</div>' +
 
       '<div class="section-title">' + ic('trend') + 'HISTORY (আর্নিং)</div>' +

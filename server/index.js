@@ -238,6 +238,8 @@ app.get('/api/wallet', requireUser, (req, res) => {
     balances: logic.balancesOf(user),
     today_earning: logic.todayEarning(req.user.id),
     history: logic.earningHistory(req.user.id),
+    payments: all('SELECT * FROM payments WHERE user_id = ? ORDER BY id DESC LIMIT 5', [req.user.id]),
+    withdrawals: all('SELECT * FROM withdrawals WHERE user_id = ? ORDER BY id DESC LIMIT 5', [req.user.id]),
     leaderboard: logic.leaderboard(10),
     usdt_rate: getNumberSetting('usdt_rate', 120),
   });
