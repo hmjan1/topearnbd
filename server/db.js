@@ -1,4 +1,110 @@
-x
+import initSqlJs from 'sql.js';
+import fs from 'node:fs';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import pg from 'pg';
+
+const require = createRequire(import.meta.url);
+
+export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+const DB_FILE = path.join(DATA_DIR, 'topearnbd.sqlite');
+
+const DATABASE_URL = String(process.env.DATABASE_URL || '').trim();
+const DB_CA_CERT = String(process.env.SUPABASE_DB_CA_CERT || '')
+  .replace(/\\n/g, '\n')
+  .trim();
+
+let db = null;
+let pool = null;
+let pushTimer = null;
+let pushChain = Promise.resolve();
+let dirty = false;
+
+function pgConfig() {
+  if (!DATABASE_URL) return null;
+  try {
+    const u = new URL(DATABASE_URL);
+    u.searchParams.delete('sslmode');
+    const cfg = {
+      connectionString: u.toString(),
+      max: 2,
+      idleTimeoutMillis: 15000,
+      connectionTimeoutMillis: 15000,
+    };
+    cfg.ssl = DB_CA_CERT ? { ca: DB_CA_CERT, rejectUnauthorized: true } : { rejectUnauthorized: true };
+    return cfg;
+  } catch (err) {
+    console.error('invalid DATABASE_URL:', err.message);
+    return null;
+  }
+}
+
+async function initPg() {
+  const cfg = pgConfig();
+  if (!cfg) return null;
+  const p = new pg.Pool(cfg);
+  p.on('error', (err) => console.error('supabase pool error:', err.message));
+  await p.query('SELECT 1');
+  await p.query(
+    `CREATE TABLE IF NOT EXISTS tebd_state (
+       id INTEGER PRIMARY KEY,
+       data BYTEA NOT NULL,
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+     )`
+  );
+  return p;
+}
+
+async function loadSnapshot(p) {
+  if (!p) return null;
+  try {
+    const r = await p.query('SELECT data FROM tebd_state WHERE id = 1');
+    if (r.rows.length && r.rows[0].data) return Buffer.from(r.rows[0].data);
+  } catch (err) {
+    console.error('supabase snapshot load failed:', err.message);
+  }
+  return null;
+}
+
+function schedulePush(delay = 400) {
+  if (!pool) return;
+  dirty = true;
+  if (pushTimer) clearTimeout(pushTimer);
+  pushTimer = setTimeout(() => {
+    pushTimer = null;
+    pushSnapshot().catch(() => {});
+  }, delay);
+  if (pushTimer.unref) pushTimer.unref();
+}
+
+async function pushSnapshot() {
+  if (!pool || !db) return pushChain;
+  dirty = false;
+  const data = Buffer.from(db.export());
+  pushChain = pushChain.then(async () => {
+    try {
+      await pool.query(
+        `INSERT INTO tebd_state (id, data, updated_at) VALUES (1, $1, now())
+         ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
+        [data]
+      );
+    } catch (err) {
+      dirty = true;
+      console.error('supabase snapshot save failed:', err.message);
+    }
+  });
+  await pushChain;
+  if (dirty) schedulePush(1500);
+  return pushChain;
+}
+
+export async function flushSnapshot() {
+  if (pushTimer) {
+    clearTimeout(pushTimer);
+    pushTimer = null;
+  }
+  if (dirty) await pushSnapshot();
+}
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
@@ -189,25 +295,32 @@ export const TEXT_DEFAULTS = {
   payment_empty: 'এখনো কোনো পেমেন্ট জমা দেওয়া হয়নি।',
 };
 
-export function initDb() {
+export async function initDb() {
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  return initSqlJs({ locateFile: (file) => require.resolve('sql.js/dist/' + file) }).then((SQL) => {
-    let existing = null;
-    if (fs.existsSync(DB_FILE)) {
-      try {
-        existing = fs.readFileSync(DB_FILE);
-      } catch {
-        existing = null;
-      }
+  pool = null;
+  try {
+    pool = await initPg();
+  } catch (err) {
+    pool = null;
+    console.error('supabase connect failed:', err.message);
+  }
+  const SQL = await initSqlJs({ locateFile: (file) => require.resolve('sql.js/dist/' + file) });
+  let existing = null;
+  if (pool) existing = await loadSnapshot(pool);
+  if (!existing && fs.existsSync(DB_FILE)) {
+    try {
+      existing = fs.readFileSync(DB_FILE);
+    } catch {
+      existing = null;
     }
-    db = existing ? new SQL.Database(existing) : new SQL.Database();
-    db.run('PRAGMA foreign_keys = ON;');
-    db.run(SCHEMA);
-    migrate();
-    seedDefaults();
-    persist();
-    return db;
-  });
+  }
+  db = existing ? new SQL.Database(existing) : new SQL.Database();
+  db.run('PRAGMA foreign_keys = ON;');
+  db.run(SCHEMA);
+  migrate();
+  seedDefaults();
+  persist();
+  return db;
 }
 
 function migrate() {
@@ -273,6 +386,11 @@ export function persist() {
   } catch (err) {
     console.error('db persist failed', err.message);
   }
+  schedulePush();
+}
+
+export function usingSupabase() {
+  return !!pool;
 }
 
 export function all(sql, params = []) {
