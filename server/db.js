@@ -1,14 +1,4 @@
-import initSqlJs from 'sql.js';
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
-
-const require = createRequire(import.meta.url);
-
-export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
-const DB_FILE = path.join(DATA_DIR, 'topearnbd.sqlite');
-
-let db = null;
+x
 
 const SCHEMA = `
 CREATE TABLE IF NOT EXISTS users (
