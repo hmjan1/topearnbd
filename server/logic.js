@@ -257,11 +257,18 @@ export function createPlanOrder(userId, planId) {
     [userId, plan.id, plan.name, r2(plan.price), r2(plan.daily_income), days, now, now, addDaysISO(now, days), now]
   );
   run('UPDATE plans SET sold = sold + 1 WHERE id = ?', [plan.id]);
-  addLedger(userId, 'order', r2(plan.price), `${plan.name} অর্ডার`);
+  const price = r2(plan.price);
+  credit(userId, 'bal_fixed', price);
+  const unlockDays = getNumberSetting('fixed_unlock_days', 30);
+  run('UPDATE users SET pending_fixed_until = ? WHERE id = ? AND pending_fixed_until IS NULL', [
+    addDaysISO(now, unlockDays),
+    userId,
+  ]);
+  addLedger(userId, 'order', price, `${plan.name} অর্ডার`);
   insert('INSERT INTO notifications (user_id, title, body, created_at) VALUES (?, ?, ?, ?)', [
     userId,
     `${plan.name} চালু হয়েছে 🚀`,
-    `দৈনিক ৳${r2(plan.daily_income)} করে ${days} দিন আয় হবে।`,
+    `দৈনিক ৳${r2(plan.daily_income)} করে ${days} দিন আয় হবে। ৳${price} ফিক্সড ডিপোজিটে যোগ হয়েছে।`,
     now,
   ]);
   persist();

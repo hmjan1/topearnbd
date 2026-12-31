@@ -178,7 +178,9 @@ app.post('/api/auth/login', (req, res) => {
     ? get('SELECT * FROM users WHERE mobile = ?', [identifier])
     : get('SELECT * FROM users WHERE username = ?', [identifier]);
   if (!user || !verifyPassword(password, user.password_hash)) fail(401, 'মোবাইল নম্বর/ইউজারনেম অথবা পাসওয়ার্ড সঠিক নয়।');
-  if (Number(user.suspended) === 1) fail(403, suspendMessage(user));
+  if (Number(user.suspended) === 1) {
+    return res.status(403).json({ error: suspendMessage(user), suspended: true });
+  }
 
   resetThrottle(req.ip, identifier.toLowerCase());
   run('UPDATE users SET last_login = ? WHERE id = ?', [nowISO(), user.id]);
