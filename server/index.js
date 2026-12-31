@@ -13,6 +13,7 @@ import {
   getTexts,
   getBanner,
   persist,
+  flushSnapshot,
 } from './db.js';
 import {
   hashPassword,
@@ -423,6 +424,14 @@ initDb()
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`TOP EARN BD listening on http://0.0.0.0:${PORT}`);
     });
+    const shutdown = (sig) => {
+      flushSnapshot()
+        .catch(() => {})
+        .finally(() => process.exit(0));
+      setTimeout(() => process.exit(0), 4000).unref();
+    };
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
   })
   .catch((err) => {
     console.error('failed to start', err);
