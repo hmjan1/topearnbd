@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0d4d41" />
+    <title>TOP EARN BD</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <!-- 2s animated splash -->
+    <div id="splash">
+      <div class="splash-logo">
+        <div class="splash-pulse"></div>
+        <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="sp-bg" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#12866a" />
+              <stop offset="0.6" stop-color="#0d4d41" />
+              <stop offset="1" stop-color="#073b32" />
+            </linearGradient>
+            <linearGradient id="sp-ring" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#8ff5dd" />
+              <stop offset="1" stop-color="#2ce6b8" />
+            </linearGradient>
+            <linearGradient id="sp-bolt" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stop-color="#fff3a8" />
+              <stop offset="1" stop-color="#ffb020" />
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="32" r="31" fill="url(#sp-bg)" />
+          <circle
+            class="splash-ring"
+            cx="32"
+            cy="32"
+            r="28.5"
+            fill="none"
+            stroke="url(#sp-ring)"
+            stroke-width="2.2"
+            stroke-linecap="round"
+            stroke-dasharray="118 62"
+          />
+          <path d="M17 18h30v7.6H36.2V46h-8.4V25.6H17z" fill="#eafbf5" />
+          <path d="M40.5 24l-8.2 13.2h5.4l-3.4 10.8 11.6-15.4h-6.3l4.2-8.6z" fill="url(#sp-bolt)" />
+        </svg>
+      </div>
+      <div class="splash-name" id="splashName">TOP EARN BD</div>
+      <div class="splash-ver" id="splashVer">VERSION 2.0</div>
+      <div class="splash-tag" id="splashTag">সবুজের সাথে প্রতিদিন আয়</div>
+      <div class="splash-bar"><span></span></div>
+    </div>
+
+    <div id="auth" class="hidden"></div>
+
+    <div id="phone" class="hidden">
+      <header class="app-header" id="appHeader"></header>
+      <div class="ticker hidden" id="ticker"><span id="tickerText"></span></div>
+      <main class="tab-body" id="view"></main>
+      <nav class="bottom-nav" id="nav"></nav>
+    </div>
+
+    <div id="sheetRoot"></div>
+    <div class="toast" id="toast"></div>
+
+    <script src="/app.js" defer></script>
+  </body>
+</html>
