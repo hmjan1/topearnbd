@@ -743,7 +743,7 @@
       menu('records', 'payments', 'coin', '#db2777', 'Payment Records', 'জমা দেওয়া পেমেন্টের হিস্টোরি') +
       menu('records', 'ledger', 'trend', '#059669', 'Earning Records', 'كل আর্নিং ও লেনদেন') +
       menu('referral', '', 'gift', '#f59e0b', 'Referral', 'রেফারেল কোড ও লিংক শেয়ার করুন') +
-      </div>' +
+      '</div>' +
 
       '<div class="section-title">' + ic('shield') + 'Others</div>' +
       '<div class="menu-card">' +
